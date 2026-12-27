@@ -75,8 +75,17 @@ Resources:
             INSTANCE_ID=$(ec2-metadata --instance-id | cut -d " " -f 2)
             REGION=$(ec2-metadata --availability-zone | cut -d " " -f 2 | sed 's/[a-z]$//')
 
-            # Install Vector
-            bash -c "$(curl -L https://setup.vector.dev)"
+            # Install Vector from its package repository (signed packages and metadata)
+            cat > /etc/yum.repos.d/vector.repo <<'EOF'
+            [vector]
+            name=Vector
+            baseurl=https://yum.vector.dev/stable/vector-0/$basearch/
+            enabled=1
+            gpgcheck=1
+            repo_gpgcheck=1
+            priority=1
+            gpgkey=https://install.datadoghq.com/vector/keys/vector-packages.asc
+            EOF
             dnf install -y vector
 
             # Configure Vector
