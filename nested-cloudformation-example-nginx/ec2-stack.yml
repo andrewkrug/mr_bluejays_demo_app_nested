@@ -107,6 +107,18 @@ Resources:
                   - /var/log/nginx/error.log
                 read_from: beginning
 
+            transforms:
+              # nginx writes JSON lines: lift their fields to the top of each event
+              # (time_local, request, status, ...) so Logs Insights can query them.
+              # The raw line stays in "message".
+              nginx_access_parsed:
+                type: remap
+                inputs:
+                  - nginx_access_logs
+                source: |
+                  parsed = object(parse_json(.message) ?? {}) ?? {}
+                  . = merge(., parsed)
+
             sinks:
               cloudwatch_journald:
                 type: aws_cloudwatch_logs
@@ -121,7 +133,7 @@ Resources:
               cloudwatch_nginx_access:
                 type: aws_cloudwatch_logs
                 inputs:
-                  - nginx_access_logs
+                  - nginx_access_parsed
                 region: REGION_PLACEHOLDER
                 group_name: /ec2/nginx/logs
                 stream_name: access.log
