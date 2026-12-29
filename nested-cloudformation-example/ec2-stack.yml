@@ -71,17 +71,21 @@ Resources:
             #!/bin/bash
             set -e
 
-            # Install CloudWatch Agent
+            # Install CloudWatch Agent (journald collection needs agent 1.300070.0 or later)
             dnf install -y amazon-cloudwatch-agent
 
-            # Configure CloudWatch Agent
+            # Configure CloudWatch Agent: send the systemd journal to CloudWatch Logs
             cat > /opt/aws/amazon-cloudwatch-agent/etc/amazon-cloudwatch-agent.json <<'EOF'
             {
               "logs": {
                 "logs_collected": {
-                  "journal": {
-                    "log_group_name": "/aws/ec2/systemd/journal",
-                    "log_stream_name": "{instance_id}"
+                  "journald": {
+                    "collect_list": [
+                      {
+                        "log_group_name": "/aws/ec2/systemd/journal",
+                        "log_stream_name": "{instance_id}"
+                      }
+                    ]
                   }
                 }
               }
